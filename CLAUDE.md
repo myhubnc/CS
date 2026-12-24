@@ -4,13 +4,14 @@ Three parts: `catalog.py` (look at footage), `render.py` (plan to video), and `s
 a private artifact where the owner tags and searches clips, prompts for storyboards and approves them.
 
 - Studio artifact slug: `c158f523-db11-42c5-8e51-6222dae593e3` (use the claude-artifacts tools; needs db, assets, sample, downloads)
-- Drive folder id: `1erRWnfh4VgG21EhF1DJ884UA9XufjE1P` ("Video Editor Footage", in through link sharing + `gdown`)
+- Drive folder id: `1erRWnfh4VgG21EhF1DJ884UA9XufjE1P` ("Video Editor Footage", files up to 10 MB download privately through the Drive connector; bigger ones need link sharing + `gdown`)
 - Containers are temporary: footage must be downloaded again each session. Never commit footage.
 
 ## "Add my new footage"
-1. List the Drive folder and `db_list` `clips`. New clips are Drive ids not yet in the db. Files named "inspo" are style
+1. List the Drive folder (follow `nextPageToken`; same title and size means a repeat upload, use one) and `db_list` `clips`. New clips are Drive ids not yet in the db. Files named "inspo" are style
    references: study them, don't add them.
-2. Download each as `footage/<Drive title>` with `gdown <id>`; if link sharing is off, ask the owner to turn it on.
+2. Download each as `footage/<Drive title>`: `download_file_content` saves files up to 10 MB to disk, `gdown <id>` handles
+   bigger ones. If link sharing is off, ask the owner to turn it on for those; never change sharing yourself.
 3. `python3 catalog.py footage --transcribe`, then look at every contact sheet.
 4. For each clip and each good moment, save a still (`ffmpeg -ss T -i FILE -frames:v 1 -vf scale=540:-2 x.jpg`) and
    `upload_asset` it. Thumbnails store the asset id.

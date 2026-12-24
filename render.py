@@ -7,14 +7,19 @@
 Plan: {"style": "punchy", "music": "music/song.mp3", "clips": [
   {"file": "footage/a.mov", "in": 2.0, "out": 4.5, "text": "caption"}]}
 Optional per clip: speed (1), focus (0 left .. 1 right, 0.5), fit ("crop" or "blur"), mute (false)
+Starry and passport styles draw animated graphics: the plan's "title" opens the first clip and "text" becomes
+stacked words or an arrivals board ("COLOSSEUM | ROMA" highlights the right side). Passport clips can also take
+"sticker" ("wow") and "photos" ([{"file": ..., "at": 2.0, "label": "trevi"}], up to 3).
 Optional per plan: music_start (0), music_volume (0.5), wordCaptions (false)
 
 wordCaptions shows speech one word at a time, timed by catalog/catalog.json, so run
 catalog.py --transcribe first. On clips with speech, "text" then becomes a title higher up.
 """
 import argparse, json, subprocess, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from PIL import ImageFont
+from PIL import Image, ImageFont, ImageOps
+import overlay
 from catalog import probe
 
 W, H, FPS = 1080, 1920, 30
@@ -24,8 +29,19 @@ TITLE_CENTER = 0.25
 ROOT = Path(__file__).parent
 
 
-def ffmpeg(*args):
-    subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, args)], check=True)
+def ffmpeg(*args, feed=None):
+    cmd = ["ffmpeg", "-v", "error", "-y", *map(str, args)]
+    if feed is None:
+        subprocess.run(cmd, check=True)
+        return
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as p:
+        try:
+            for chunk in feed:
+                p.stdin.write(chunk)
+        except BrokenPipeError:  # ffmpeg stopped early; its exit code says whether that was an error
+            pass
+    if p.returncode:
+        raise SystemExit("ffmpeg failed")
 
 
 def wrap(text, font):
@@ -43,8 +59,7 @@ def wrap(text, font):
 
 
 def caption_filters(text, style, tmp, tag, center=CAPTION_CENTER, during=None):
-    fontfile = subprocess.run(["fc-match", "-f", "%{file}", style["font"]],
-                              check=True, capture_output=True, text=True).stdout
+    fontfile = overlay.fontfile(style["font"])
     text = text.upper() if style["uppercase"] else text
     size = style["size"]
     widest = max((ImageFont.truetype(fontfile, size).getlength(w) for w in text.split()), default=0)
@@ -93,7 +108,19 @@ def spoken(words, start, end, speed):
     return [w for w in out if w[0] and w[2] > w[1]]
 
 
-def render_clip(clip, style, tmp, i, words=()):
+def load_photos(clip, style, tmp, i):
+    cards = []
+    photos = clip.get("photos", [])[:3]
+    for n, p in enumerate(photos):
+        still = tmp / f"photo{i}_{n}.png"
+        ffmpeg("-ss", p.get("at", 0), "-i", p["file"], "-frames:v", 1, "-vf", "scale=720:-2", still)
+        width = {1: 480, 2: 400, 3: 280}[len(photos)]
+        picture = ImageOps.fit(Image.open(still), (width, round(width * 1.25)))
+        cards.append(overlay.photo_card(picture, p.get("label"), style["colors"]))
+    return cards
+
+
+def render_clip(clip, style, tmp, i, words=(), title=None):
     """Cut one clip to a uniform segment. Returns (path, length in seconds)."""
     src = Path(clip["file"])
     info = probe(src)
@@ -119,12 +146,14 @@ def render_clip(clip, style, tmp, i, words=()):
         framing = f"{cover},crop={W}:{H}:(iw-ow)*{clip.get('focus', 0.5)}:(ih-oh)/2"
     post = [style["grade"]]
     said = [] if clip.get("mute") else spoken(words, start, end, speed)
-    if clip.get("text"):
+    if clip.get("text") and not style.get("graphics"):
         post += caption_filters(clip["text"], style, tmp, i, TITLE_CENTER if said else CAPTION_CENTER)
     for n, (word, begin, until) in enumerate(said):
         post += caption_filters(word, style, tmp, f"{i}_w{n}", during=(begin, until))
     post += ["setsar=1", "tpad=stop_mode=clone:stop_duration=1", "format=yuv420p"]
-    graph = f"[0:v]{','.join(pre)},{framing},{','.join(post)}[v];"
+    drawn = style.get("graphics") and (title or any(clip.get(k) for k in ("text", "sticker", "photos")))
+    out_label = "base" if drawn else "v"
+    graph = f"[0:v]{','.join(pre)},{framing},{','.join(post)}[{out_label}];"
 
     inputs = ["-ss", start, "-t", end - start, "-i", src]
     if info["has_audio"] and not clip.get("mute"):
@@ -140,9 +169,16 @@ def render_clip(clip, style, tmp, i, words=()):
     else:
         graph += "anullsrc=r=48000:cl=stereo[a_out]"
     out = tmp / f"seg{i}.mov"
+    if drawn:
+        graph += ";[base][1:v]overlay=eof_action=repeat:format=auto,format=yuv420p[v]"
+        inputs += ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", FPS, "-i", "-"]
+        photos = load_photos(clip, style, tmp, i)
+        pictures = (overlay.frame_at(n / FPS, clip, style, title, photos, i).tobytes() for n in range(frames))
+    else:
+        pictures = None
     ffmpeg(*inputs, "-filter_complex", graph, "-map", "[v]", "-map", "[a_out]", "-t", length,
            "-c:v", "libx264", "-preset", "veryfast", "-crf", 14, "-video_track_timescale", 15360,
-           "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "pcm_s16le", out)
+           "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "pcm_s16le", out, feed=pictures)
     return out, length
 
 
@@ -152,14 +188,21 @@ def render(plan, style, out):
     words = load_words(plan) if plan.get("wordCaptions") else {}
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
-        segments = [render_clip(c, style, tmp, i, words.get(c["file"], ())) for i, c in enumerate(plan["clips"])]
+        with ThreadPoolExecutor(3) as pool:
+            segments = list(pool.map(
+                lambda ic: render_clip(ic[1], style, tmp, ic[0], words.get(ic[1]["file"], ()),
+                                       plan.get("title") if ic[0] == 0 and style.get("graphics") else None),
+                enumerate(plan["clips"])))
         inputs = [a for path, _ in segments for a in ("-i", path)]
         n, total = len(segments), segments[0][1]
         fade = min([style["crossfade"]] + [length / 3 for _, length in segments])
         if fade and n > 1:
             graph, v, a = "", "0:v", "0:a"
+            transition = style.get("transition", "fade")
+            if transition == "split":  # next clip opens from a crisp center strip; P runs 1 to 0
+                transition = "custom:expr='if(lt(abs(X-W/2),W/2*(1-P*P)),B,A)'"
             for i, (_, length) in enumerate(segments[1:], 1):
-                graph += (f"[{v}][{i}:v]xfade=transition=fade:duration={fade}:offset={total - fade}[v{i}];"
+                graph += (f"[{v}][{i}:v]xfade=transition={transition}:duration={fade}:offset={total - fade}[v{i}];"
                           f"[{a}][{i}:a]acrossfade=d={fade}[a{i}];")
                 v, a, total = f"v{i}", f"a{i}", total + length - fade
         else:

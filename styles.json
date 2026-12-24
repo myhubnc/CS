@@ -1,17 +1,83 @@
 {
   "punchy": {
     "about": "Hard cuts, bold white captions with a black outline, boosted color. Fast montages and hooks.",
-    "grade": "eq=contrast=1.08:saturation=1.25", "crossfade": 0,
-    "font": "Inter Black", "size": 92, "color": "white", "outline": 7, "box": null, "uppercase": true
+    "grade": "eq=contrast=1.08:saturation=1.25",
+    "crossfade": 0,
+    "font": "Inter Black",
+    "size": 92,
+    "color": "white",
+    "outline": 7,
+    "box": null,
+    "uppercase": true
   },
   "dreamy": {
     "about": "Soft crossfades, warm faded color, delicate captions. Travel, home, day-in-the-life.",
-    "grade": "eq=contrast=0.94:brightness=0.02:saturation=0.9,colorbalance=rm=0.05:bm=-0.05", "crossfade": 0.5,
-    "font": "Caladea", "size": 68, "color": "white", "outline": 2, "box": null, "uppercase": false
+    "grade": "eq=contrast=0.94:brightness=0.02:saturation=0.9,colorbalance=rm=0.05:bm=-0.05",
+    "crossfade": 0.5,
+    "font": "Caladea",
+    "size": 68,
+    "color": "white",
+    "outline": 2,
+    "box": null,
+    "uppercase": false
   },
   "talking": {
     "about": "Clean cuts, natural color, captions in a solid box. Speaking to camera.",
-    "grade": "null", "crossfade": 0,
-    "font": "Inter SemiBold", "size": 62, "color": "black", "outline": 0, "box": "white", "uppercase": false
+    "grade": "null",
+    "crossfade": 0,
+    "font": "Inter SemiBold",
+    "size": 62,
+    "color": "black",
+    "outline": 0,
+    "box": "white",
+    "uppercase": false
+  },
+  "starry": {
+    "about": "Big stacked words, script titles, twinkling stars, clips that split open into the next. Fun and girly.",
+    "grade": "eq=contrast=1.05:saturation=1.15",
+    "crossfade": 0.45,
+    "transition": "split",
+    "font": "Inter Display:style=Black",
+    "size": 84,
+    "color": "white",
+    "outline": 4,
+    "box": null,
+    "uppercase": false,
+    "graphics": "starry",
+    "colors": {
+      "script": "#fff8e7",
+      "edge": "#e0317c",
+      "main": "#ffe45c",
+      "shadow": "#e0317c",
+      "big": "#ffe45c",
+      "stars": [
+        "#fff3a6",
+        "#ff8fc0",
+        "#ffffff"
+      ]
+    }
+  },
+  "passport": {
+    "about": "Boarding pass title, flipping arrivals board, photo cards and stickers. Travel.",
+    "grade": "eq=contrast=1.04:saturation=1.1",
+    "crossfade": 0.35,
+    "transition": "smoothleft",
+    "font": "SpaceMono-Bold.ttf",
+    "size": 60,
+    "color": "0xffd23f",
+    "outline": 4,
+    "box": null,
+    "uppercase": true,
+    "graphics": "passport",
+    "colors": {
+      "paper": "#fff6ea",
+      "ink": "#3b1220",
+      "accent": "#c4451c",
+      "hot": "#ffc83d",
+      "board": "#3b1220",
+      "tile": "#6b2a3c",
+      "sticker": "#d9cbff",
+      "stickerInk": "#8a1f3d"
+    }
   }
 }

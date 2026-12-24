@@ -1,0 +1,46 @@
+{
+  "title": "Main character in Rome",
+  "style": "starry",
+  "clips": [
+    {
+      "file": "footage/IMG_0670.MOV",
+      "in": 1.4,
+      "out": 5.1,
+      "mute": true
+    },
+    {
+      "file": "footage/IMG_0538.MOV",
+      "in": 0.6,
+      "out": 2.4,
+      "text": "trevi, hi",
+      "mute": true
+    },
+    {
+      "file": "footage/IMG_0681.MOV",
+      "in": 0.5,
+      "out": 1.9,
+      "text": "look",
+      "mute": true
+    },
+    {
+      "file": "footage/IMG_0713.MOV",
+      "in": 0.5,
+      "out": 1.9,
+      "text": "all the way up",
+      "mute": true
+    },
+    {
+      "file": "footage/IMG_0748.MOV",
+      "in": 1.2,
+      "out": 5.2,
+      "mute": true
+    },
+    {
+      "file": "footage/IMG_0805.MOV",
+      "in": 3,
+      "out": 6,
+      "text": "ciao, roma",
+      "mute": true
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "title": "A few days inside a painting",
+  "style": "passport",
+  "clips": [
+    {
+      "file": "footage/IMG_0748.MOV",
+      "in": 0,
+      "out": 3.2,
+      "text": "Rome, Italy",
+      "mute": true
+    },
+    {
+      "file": "footage/IMG_0538.MOV",
+      "in": 0.6,
+      "out": 3,
+      "text": "TREVI | ROMA",
+      "mute": true
+    },
+    {
+      "file": "footage/IMG_0670.MOV",
+      "in": 1.2,
+      "out": 4.9,
+      "text": "MUSEUM | MODE",
+      "mute": true
+    },
+    {
+      "file": "footage/IMG_0713.MOV",
+      "in": 0.4,
+      "out": 3.6,
+      "text": "LOOK UP | WOW",
+      "mute": true,
+      "photos": [
+        {
+          "file": "footage/IMG_0681.MOV",
+          "at": 2,
+          "label": "gold"
+        },
+        {
+          "file": "footage/IMG_0680.MOV",
+          "at": 2,
+          "label": "clouds"
+        },
+        {
+          "file": "footage/IMG_0679.MOV",
+          "at": 2,
+          "label": "frames"
+        }
+      ]
+    },
+    {
+      "file": "footage/IMG_0805.MOV",
+      "in": 3,
+      "out": 6.2,
+      "text": "COLOSSEUM | CIAO",
+      "sticker": "take me back",
+      "mute": true
+    }
+  ]
+}

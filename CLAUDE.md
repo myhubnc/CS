@@ -17,16 +17,22 @@ a private artifact where the owner tags and searches clips, prompts for storyboa
 5. `db_write` the clip, document id = Drive id. Reuse existing tags before inventing new ones; keep them lowercase.
    Cover people (described, never identified), place, activity, mood, light, shot type, and b-roll or talking.
 
-`clips/{driveId}`: `{file, duration, summary, tags[], moments[{in, out, what, thumb}], transcript[{in, out, text}], thumb, addedAt (ms)}`
+`clips/{driveId}`: `{file, name, kind: talking|broll|voiceover|screen, duration, summary, tags[], moments[{in, out, what, thumb}], transcript[{in, out, text}], thumb, addedAt (ms)}`
 
-The owner edits `summary` and `tags` in the page: when updating an existing clip, never overwrite those.
+`name` is a short readable title ("Steamy coffee pour"); the Drive file is never renamed. The owner edits `name`, `kind`,
+`summary` and `tags` in the page: when updating an existing clip, never overwrite those.
+
+After adding footage, remind the owner to tap "Recheck against my footage" on the Ideas tab.
+
+`ideas/{id}`: `{title, idea, category, have[clip ids], film[{what, done}], createdAt}`, written by the page.
 
 ## "Make my approved videos"
 1. `db_query` `projects` where `status` is `approved`. A project is already a valid render plan (extra fields are ignored).
-2. Download the clips it uses, save it as `plans/<name>.json`, and run `render.py`. Look at frames of the result.
+2. Download the clips it uses. If `wordCaptions` is true, run `python3 catalog.py footage --transcribe` first and check the
+   words for mistakes (names especially), fixing them in `catalog/catalog.json`. Save the project as `plans/<name>.json`, and run `render.py`. Look at frames of the result.
 3. `upload_asset` the mp4 (32 MiB limit; re-encode smaller if needed), then update the project: `{status: "rendered", video: <asset id>}`.
    Pass `ifVersion`; if it changed meanwhile, read it again, since the owner may have edited it.
 
-`projects/{id}`: `{title, prompt, style, length, missing, status: storyboard|approved|rendered, clips[{id, file, in, out, text, why}], video, createdAt}`
+`projects/{id}`: `{title, prompt, style, length, missing, status: storyboard|approved|rendered, wordCaptions, clips[{id, file, in, out, text, why}], video, createdAt}`
 
 Never post to social media without the owner's explicit approval.

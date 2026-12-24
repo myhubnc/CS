@@ -69,9 +69,12 @@ def main():
         contact_sheet(path, sheet, info["duration"])
         entry = {"file": str(path), **info, "scene_cuts": scene_cuts(path), "sheet": str(sheet)}
         if model and info["has_audio"]:
-            segments, _ = model.transcribe(load_audio(path), vad_filter=True)
+            segments, _ = model.transcribe(load_audio(path), vad_filter=True, word_timestamps=True)
+            segments = list(segments)
             entry["transcript"] = [{"in": round(s.start, 2), "out": round(s.end, 2), "text": s.text.strip()}
                                    for s in segments]
+            entry["words"] = [{"in": round(float(w.start), 2), "out": round(float(w.end), 2), "text": w.word.strip()}
+                              for s in segments for w in s.words]
         catalog.append(entry)
         print(f"{path}  {info['duration']}s  ->  {sheet}")
     (args.out / "catalog.json").write_text(json.dumps(catalog, indent=2))

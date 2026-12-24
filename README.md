@@ -16,5 +16,5 @@ Needs ffmpeg, Python 3 and Pillow.
 
 ## Footage studio
 
-`studio/index.html` is the private page for tagging, searching, prompting and approving. It runs as a claude.ai
+`studio/index.html` is the private page for tagging, searching, sorting ideas, prompting and approving. It runs as a claude.ai
 artifact, not from this folder. `CLAUDE.md` explains how Claude fills it with footage and makes approved videos.

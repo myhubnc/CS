@@ -7,7 +7,10 @@
 Plan: {"style": "punchy", "music": "music/song.mp3", "clips": [
   {"file": "footage/a.mov", "in": 2.0, "out": 4.5, "text": "caption"}]}
 Optional per clip: speed (1), focus (0 left .. 1 right, 0.5), fit ("crop" or "blur"), mute (false)
-Optional per plan: music_start (0), music_volume (0.5)
+Optional per plan: music_start (0), music_volume (0.5), wordCaptions (false)
+
+wordCaptions shows speech one word at a time, timed by catalog/catalog.json, so run
+catalog.py --transcribe first. On clips with speech, "text" then becomes a title higher up.
 """
 import argparse, json, subprocess, tempfile
 from pathlib import Path
@@ -17,6 +20,7 @@ from catalog import probe
 W, H, FPS = 1080, 1920, 30
 TEXT_WIDTH = 820         # keeps captions clear of the app's right-hand buttons
 CAPTION_CENTER = 0.62    # and above the username/description area
+TITLE_CENTER = 0.25
 ROOT = Path(__file__).parent
 
 
@@ -38,13 +42,17 @@ def wrap(text, font):
     return [l for l in lines if l]
 
 
-def caption_filters(text, style, tmp, tag):
+def caption_filters(text, style, tmp, tag, center=CAPTION_CENTER, during=None):
     fontfile = subprocess.run(["fc-match", "-f", "%{file}", style["font"]],
                               check=True, capture_output=True, text=True).stdout
+    text = text.upper() if style["uppercase"] else text
     size = style["size"]
-    lines = wrap(text.upper() if style["uppercase"] else text, ImageFont.truetype(fontfile, size))
+    widest = max((ImageFont.truetype(fontfile, size).getlength(w) for w in text.split()), default=0)
+    if widest > TEXT_WIDTH:
+        size = int(size * TEXT_WIDTH / widest)
+    lines = wrap(text, ImageFont.truetype(fontfile, size))
     pitch = round(size * (1.5 if style["box"] else 1.2))
-    top = round(H * CAPTION_CENTER - pitch * len(lines) / 2)
+    top = round(H * center - pitch * len(lines) / 2)
     out = []
     for i, line in enumerate(lines):
         textfile = tmp / f"{tag}_{i}.txt"
@@ -54,11 +62,38 @@ def caption_filters(text, style, tmp, tag):
              f"x=(w-tw)/2:y={top + i * pitch}:y_align=font")
         if style["box"]:
             f += f":box=1:boxcolor={style['box']}:boxborderw={size // 5}"
+        if during:
+            f += f":enable='gte(t,{during[0]:.3f})*lt(t,{during[1]:.3f})'"
         out.append(f)
     return out
 
 
-def render_clip(clip, style, tmp, i):
+def load_words(plan):
+    """Word timings for each file in the plan, from the catalog."""
+    path = ROOT / "catalog" / "catalog.json"
+    entries = json.loads(path.read_text()) if path.exists() else []
+    found = {Path(e["file"]).resolve(): e for e in entries}
+    words = {}
+    for file in {c["file"] for c in plan["clips"]}:
+        entry = found.get(Path(file).resolve())
+        if not entry or (entry["has_audio"] and "words" not in entry):
+            raise SystemExit(f"No word timings for {file}. Run: python3 catalog.py footage --transcribe")
+        words[file] = entry.get("words", [])
+    return words
+
+
+def spoken(words, start, end, speed):
+    """Words said inside the cut, as (text, from, to) in finished-clip seconds.
+    Each word stays up until the next one, unless there is a real pause."""
+    inside = [w for w in words if start <= (w["in"] + w["out"]) / 2 < end]
+    out = []
+    for i, w in enumerate(inside):
+        until = min(w["out"] + 0.5, inside[i + 1]["in"] if i + 1 < len(inside) else end)
+        out.append((w["text"].strip(" ,.;:"), max(0, w["in"] - start) / speed, (until - start) / speed))
+    return [w for w in out if w[0] and w[2] > w[1]]
+
+
+def render_clip(clip, style, tmp, i, words=()):
     """Cut one clip to a uniform segment. Returns (path, length in seconds)."""
     src = Path(clip["file"])
     info = probe(src)
@@ -83,8 +118,11 @@ def render_clip(clip, style, tmp, i):
     else:
         framing = f"{cover},crop={W}:{H}:(iw-ow)*{clip.get('focus', 0.5)}:(ih-oh)/2"
     post = [style["grade"]]
+    said = [] if clip.get("mute") else spoken(words, start, end, speed)
     if clip.get("text"):
-        post += caption_filters(clip["text"], style, tmp, i)
+        post += caption_filters(clip["text"], style, tmp, i, TITLE_CENTER if said else CAPTION_CENTER)
+    for n, (word, begin, until) in enumerate(said):
+        post += caption_filters(word, style, tmp, f"{i}_w{n}", during=(begin, until))
     post += ["setsar=1", "tpad=stop_mode=clone:stop_duration=1", "format=yuv420p"]
     graph = f"[0:v]{','.join(pre)},{framing},{','.join(post)}[v];"
 
@@ -111,9 +149,10 @@ def render_clip(clip, style, tmp, i):
 def render(plan, style, out):
     if not plan.get("clips"):
         raise SystemExit("The plan has no clips")
+    words = load_words(plan) if plan.get("wordCaptions") else {}
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
-        segments = [render_clip(c, style, tmp, i) for i, c in enumerate(plan["clips"])]
+        segments = [render_clip(c, style, tmp, i, words.get(c["file"], ())) for i, c in enumerate(plan["clips"])]
         inputs = [a for path, _ in segments for a in ("-i", path)]
         n, total = len(segments), segments[0][1]
         fade = min([style["crossfade"]] + [length / 3 for _, length in segments])

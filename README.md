@@ -13,3 +13,8 @@ Styles live in `styles.json`: `punchy`, `dreamy`, `talking`. Plan options are li
 `render.py`. `plans/example.json` shows the format; its footage is not included.
 
 Needs ffmpeg, Python 3 and Pillow.
+
+## Footage studio
+
+`studio/index.html` is the private page for tagging, searching, prompting and approving. It runs as a claude.ai
+artifact, not from this folder. `CLAUDE.md` explains how Claude fills it with footage and makes approved videos.

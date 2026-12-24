@@ -1,0 +1,32 @@
+# Video editor: how to run it
+
+Three parts: `catalog.py` (look at footage), `render.py` (plan to video), and `studio/index.html`,
+a private artifact where the owner tags and searches clips, prompts for storyboards and approves them.
+
+- Studio artifact slug: `c158f523-db11-42c5-8e51-6222dae593e3` (use the claude-artifacts tools; needs db, assets, sample, downloads)
+- Drive folder id: `1erRWnfh4VgG21EhF1DJ884UA9XufjE1P` ("Video Editor Footage", in through link sharing + `gdown`)
+- Containers are temporary: footage must be downloaded again each session. Never commit footage.
+
+## "Add my new footage"
+1. List the Drive folder and `db_list` `clips`. New clips are Drive ids not yet in the db. Files named "inspo" are style
+   references: study them, don't add them.
+2. Download each as `footage/<Drive title>` with `gdown <id>`; if link sharing is off, ask the owner to turn it on.
+3. `python3 catalog.py footage --transcribe`, then look at every contact sheet.
+4. For each clip and each good moment, save a still (`ffmpeg -ss T -i FILE -frames:v 1 -vf scale=540:-2 x.jpg`) and
+   `upload_asset` it. Thumbnails store the asset id.
+5. `db_write` the clip, document id = Drive id. Reuse existing tags before inventing new ones; keep them lowercase.
+   Cover people (described, never identified), place, activity, mood, light, shot type, and b-roll or talking.
+
+`clips/{driveId}`: `{file, duration, summary, tags[], moments[{in, out, what, thumb}], transcript[{in, out, text}], thumb, addedAt (ms)}`
+
+The owner edits `summary` and `tags` in the page: when updating an existing clip, never overwrite those.
+
+## "Make my approved videos"
+1. `db_query` `projects` where `status` is `approved`. A project is already a valid render plan (extra fields are ignored).
+2. Download the clips it uses, save it as `plans/<name>.json`, and run `render.py`. Look at frames of the result.
+3. `upload_asset` the mp4 (32 MiB limit; re-encode smaller if needed), then update the project: `{status: "rendered", video: <asset id>}`.
+   Pass `ifVersion`; if it changed meanwhile, read it again, since the owner may have edited it.
+
+`projects/{id}`: `{title, prompt, style, length, missing, status: storyboard|approved|rendered, clips[{id, file, in, out, text, why}], video, createdAt}`
+
+Never post to social media without the owner's explicit approval.

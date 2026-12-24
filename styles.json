@@ -1,0 +1,17 @@
+{
+  "punchy": {
+    "about": "Hard cuts, bold white captions with a black outline, boosted color. Fast montages and hooks.",
+    "grade": "eq=contrast=1.08:saturation=1.25", "crossfade": 0,
+    "font": "Inter Black", "size": 92, "color": "white", "outline": 7, "box": null, "uppercase": true
+  },
+  "dreamy": {
+    "about": "Soft crossfades, warm faded color, delicate captions. Travel, home, day-in-the-life.",
+    "grade": "eq=contrast=0.94:brightness=0.02:saturation=0.9,colorbalance=rm=0.05:bm=-0.05", "crossfade": 0.5,
+    "font": "Caladea", "size": 68, "color": "white", "outline": 2, "box": null, "uppercase": false
+  },
+  "talking": {
+    "about": "Clean cuts, natural color, captions in a solid box. Speaking to camera.",
+    "grade": "null", "crossfade": 0,
+    "font": "Inter SemiBold", "size": 62, "color": "black", "outline": 0, "box": "white", "uppercase": false
+  }
+}

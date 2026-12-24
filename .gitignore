@@ -1,0 +1,6 @@
+footage/*
+music/*
+!.gitkeep
+catalog/
+output/
+__pycache__/

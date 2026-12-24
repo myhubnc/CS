@@ -1,1 +1,15 @@
-# CS
+# CS: vertical video editor
+
+Makes 1080x1920 videos for Instagram and TikTok out of raw footage.
+
+1. Put videos in `footage/` and songs in `music/` (neither is committed to git).
+2. `python3 catalog.py footage` makes a timestamped contact sheet per video, so Claude can see
+   what is in it. Add `--transcribe` for speech (`pip install -r requirements.txt` first).
+3. Claude writes an edit plan in `plans/`: which moments, in what order, with what captions.
+4. `python3 render.py plans/my-video.json` makes the video in `output/`.
+   Add `--style dreamy` to see the same edit in another style.
+
+Styles live in `styles.json`: `punchy`, `dreamy`, `talking`. Plan options are listed at the top of
+`render.py`. `plans/example.json` shows the format; its footage is not included.
+
+Needs ffmpeg, Python 3 and Pillow.

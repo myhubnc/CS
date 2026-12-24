@@ -1,0 +1,9 @@
+{
+  "style": "punchy",
+  "music": "music/song.mp3",
+  "clips": [
+    {"file": "footage/wide.mp4", "in": 1, "out": 3, "text": "Wait for it, this one's 100% worth it"},
+    {"file": "footage/tall.mov", "in": 0.5, "out": 3, "speed": 1.5},
+    {"file": "footage/wide.mp4", "in": 4, "out": 6, "fit": "blur", "text": "Save this for later"}
+  ]
+}
